@@ -96,8 +96,11 @@ To make it the default, in `~/.pi/agent/settings.json`:
 }
 ```
 
-Fourteen models are registered, mirroring pi's own Anthropic catalog: Fable 5.2 /
-5.1 / 5, Opus 5.5 / 5 / 4.8 / 4.7 / 4.6 / 4.5, Sonnet 5.5 / 5 / 4.6 / 4.5, Haiku 4.5.
+Sixteen models are registered: pi's own Anthropic catalog (Fable 5.2 / 5.1 / 5,
+Opus 5.5 / 5 / 4.8 / 4.7 / 4.6 / 4.5, Sonnet 5.5 / 5 / 4.6, Haiku 5.5 / 4.5) plus
+Mythos 5.2 / 5.1. Mythos only works if your organization is verified through one
+of Anthropic's programs, such as the Cyber Verification Program; the Claude app
+shows it in your model picker if so.
 
 Every thinking level pi's own Anthropic provider offers for a model is offered
 here too, including `xhigh` and `max` where the model supports them
@@ -132,7 +135,7 @@ looks like that is documented in
 
 ## Troubleshooting
 
-**Is it installed?** `pi --list-models pi-sub-anthropic` lists 14 models, and a
+**Is it installed?** `pi --list-models pi-sub-anthropic` lists 16 models, and a
 real round-trip is `pi -p --provider pi-sub-anthropic --model claude-sonnet-5
 "hi"`.
 
@@ -151,6 +154,15 @@ blocks" after stopping a turn.** Fixed in releases after 0.1.11: a stopped
 (aborted) turn is no longer replayed, and an interrupted tool call gets a
 placeholder result, as in pi's built-in providers. Update the package and send
 the next message again.
+
+**`claude-mythos-5-2` / `claude-mythos-5-1` fail.** Mythos is limited to
+verified organizations. If the Claude app doesn't offer Mythos in your model
+picker, use the Fable model of the same version: same model, same price.
+
+**`claude-sonnet-4-5` is no longer listed.** Anthropic retired Sonnet 4.5 on
+2026-11-30 and its API now returns an error for it, so it was dropped from the
+catalog, as pi did. Switch to `claude-sonnet-5-5`, Anthropic's recommended
+replacement.
 
 **Requests started failing after working before.** The fingerprint is pinned and
 does not self-update. Check `PI_SUB_ANTHROPIC_DEBUG=1` output, then the

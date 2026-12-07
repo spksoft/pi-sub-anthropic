@@ -151,13 +151,13 @@ is not a stable export across pi versions.
 Two wire shapes, chosen by `compat.forceAdaptiveThinking` (same switch as pi's
 built-in provider):
 
-- **Adaptive models** (Fable, Opus >= 4.6, Sonnet >= 4.6):
+- **Adaptive models** (Fable, Mythos, Opus >= 4.6, Sonnet >= 4.6, Haiku >= 5.5):
   `thinking: {type: "adaptive", display: "summarized"}` plus
   `output_config: {effort}`. The effort comes from the model's
   `thinkingLevelMap`, else `minimal`/`low` -> `low`, `medium` -> `medium`,
   anything else -> `high`. Before this, these models were sent `budget_tokens`
   and the catalog had no `thinkingLevelMap`, so pi never offered `xhigh`/`max`.
-- **Budget models** (Opus 4.5, Sonnet 4.5, Haiku 4.5): `thinking.enabled` with
+- **Budget models** (Opus 4.5, Haiku 4.5): `thinking.enabled` with
   `budget_tokens` from `THINKING_BUDGETS`, kept under `max_tokens`.
 
 Each model's `thinkingLevelMap` is copied from pi 0.99.2's anthropic catalog;
@@ -165,6 +165,39 @@ Each model's `thinkingLevelMap` is copied from pi 0.99.2's anthropic catalog;
 OAuth: `claude-opus-5-5` at `off`, `minimal`, `low`, `medium`, `high`, `xhigh`
 and `max` all return 200 (`off`/`minimal` arrive as `effort: "low"`), as do
 `claude-opus-4-6` at `max` and `claude-sonnet-4-5` at `high` (budget 20480).
+
+The catalog was re-synced on 2026-12-07 against pi 1.8.0's bundled
+`pi-ai/dist/providers/data/anthropic.json` (the cached `models-store.json` was
+older and lacked Fable 5.1/5.2, Opus 5.5 and Sonnet 5.5). Changes: added
+`claude-haiku-5-5` (adaptive, `off` allowed, `minimal` hidden, with pi's
+>100k-input pricing tier); dropped `claude-sonnet-4-5`, which Anthropic retired
+on 2026-11-30; `claude-opus-5` now allows `off` (pi fixed this upstream);
+`claude-sonnet-5` gained `supportsTemperature: false`; `claude-sonnet-5-5`
+`cacheRead` is 0.1. Two deliberate divergences remain. Dated snapshot aliases
+stay out of the catalog. Fable keeps `supportsTemperature: false`: pi omits
+it there and suppresses temperature through `supportsMidConvoEffort`, a flag
+this catalog does not carry. The flag is inert here anyway, since `stream.ts`
+never sends `temperature`. Measured live on OAuth (pi 1.8.0): `claude-haiku-5-5`
+at `medium` and `off` both return a normal reply.
+
+Added beyond pi's catalog: `claude-mythos-5-2` and `claude-mythos-5-1`.
+Anthropic documents them as Fable 5.2 / 5.1 with identical specs and pricing,
+limited to organizations verified through its programs (e.g. the Cyber
+Verification Program). Their entries copy the matching Fable entries. Measured
+live on OAuth with a CVP Defense Access account: both return a normal reply at
+`low`. Not measured: what an unverified account gets back. They are still
+registered for every account, so an unverified user sees two models that fail.
+
+On the subscription's watch list, both still kept: `claude-sonnet-4-6` leaves
+Claude Code's model list for Pro/Max/Ultra on 2026-12-17 (it is still Legacy,
+not retired, on the API), and `claude-opus-4-5` is deprecated, retiring on the
+Claude API on 2027-01-22.
+
+Latent, not ported: pi's built-in provider sends per-message effort and
+`thinking.block_binding: drop_block` for models with `supportsMidConvoEffort`
+(Fable 5.1/5.2, Opus 5, the 5.5 family). `stream.ts` still sends one
+request-level `output_config.effort`. That is a wire change and needs its own
+probe before adoption.
 
 ## Ported scope
 
