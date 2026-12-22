@@ -96,15 +96,15 @@ To make it the default, in `~/.pi/agent/settings.json`:
 }
 ```
 
-Sixteen models are registered: pi's own Anthropic catalog (Fable 5.2 / 5.1 / 5,
-Opus 5.5 / 5 / 4.8 / 4.7 / 4.6 / 4.5, Sonnet 5.5 / 5 / 4.6, Haiku 5.5 / 4.5) plus
-Mythos 5.2 / 5.1. Mythos only works if your organization is verified through one
-of Anthropic's programs, such as the Cyber Verification Program; the Claude app
-shows it in your model picker if so.
+Eighteen models are registered: pi's own Anthropic catalog (Fable 5.2 / 5.1 / 5,
+Opus 5.6 / 5.5 / 5 / 4.8 / 4.7 / 4.6 / 4.5, Sonnet 5.6 / 5.5 / 5 / 4.6,
+Haiku 5.5 / 4.5) plus Mythos 5.2 / 5.1. Mythos only works if your organization
+is verified through one of Anthropic's programs, such as the Cyber Verification
+Program; the Claude app shows it in your model picker if so.
 
 Every thinking level pi's own Anthropic provider offers for a model is offered
 here too, including `xhigh` and `max` where the model supports them
-(`--thinking max`, or `/model pi-sub-anthropic/claude-opus-5-5:max`). Levels a
+(`--thinking max`, or `/model pi-sub-anthropic/claude-opus-5-6:max`). Levels a
 model can't do (e.g. `off` on Opus 5.5) are hidden, and pi clamps to the nearest
 supported one.
 
@@ -135,7 +135,7 @@ looks like that is documented in
 
 ## Troubleshooting
 
-**Is it installed?** `pi --list-models pi-sub-anthropic` lists 16 models, and a
+**Is it installed?** `pi --list-models pi-sub-anthropic` lists 18 models, and a
 real round-trip is `pi -p --provider pi-sub-anthropic --model claude-sonnet-5
 "hi"`.
 
