@@ -70,7 +70,7 @@ type ModelSpec = {
 };
 
 /**
- * Catalog mirrors pi's own anthropic catalog (last synced against pi 1.8.0's
+ * Catalog mirrors pi's own anthropic catalog (last synced against pi 1.11.0's
  * bundled `pi-ai/dist/providers/data/anthropic.json`), so
  * `/model pi-sub-anthropic/<id>` offers the same set you already have. Dated
  * snapshot aliases (e.g. `claude-haiku-4-5-20251001`) are left out on purpose.
@@ -140,6 +140,15 @@ const MODELS: ModelSpec[] = [
 		compat: { forceAdaptiveThinking: true, supportsTemperature: false, supportsStrictTools: true },
 	},
 	{
+		id: "claude-opus-5-6",
+		name: "Claude Opus 5.6 (pi-sub)",
+		contextWindow: 1000000,
+		maxTokens: 128000,
+		cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+		thinkingLevelMap: { minimal: null, low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max", off: null },
+		compat: { forceAdaptiveThinking: true, supportsTemperature: false, supportsStrictTools: true },
+	},
+	{
 		id: "claude-opus-5",
 		name: "Claude Opus 5 (pi-sub)",
 		contextWindow: 1000000,
@@ -199,6 +208,15 @@ const MODELS: ModelSpec[] = [
 		maxTokens: 128000,
 		cost: { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
 		thinkingLevelMap: { xhigh: "xhigh", max: "max" },
+		compat: { forceAdaptiveThinking: true, supportsTemperature: false, supportsStrictTools: true },
+	},
+	{
+		id: "claude-sonnet-5-6",
+		name: "Claude Sonnet 5.6 (pi-sub)",
+		contextWindow: 1000000,
+		maxTokens: 128000,
+		cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+		thinkingLevelMap: { minimal: null, low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max", off: null },
 		compat: { forceAdaptiveThinking: true, supportsTemperature: false, supportsStrictTools: true },
 	},
 	{

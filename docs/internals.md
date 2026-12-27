@@ -180,6 +180,13 @@ this catalog does not carry. The flag is inert here anyway, since `stream.ts`
 never sends `temperature`. Measured live on OAuth (pi 1.8.0): `claude-haiku-5-5`
 at `medium` and `off` both return a normal reply.
 
+The catalog was re-synced on 2026-12-21 against pi 1.11.0's bundled
+`pi-ai/dist/providers/data/anthropic.json`. Added `claude-opus-5-6` and
+`claude-sonnet-5-6`; pi gives both the same context window, output ceiling,
+pricing, thinking levels and core compat flags as their 5.5 counterparts. No
+other upstream model was added or removed. This was a catalog-only change; no
+live OAuth requests were made for the new entries.
+
 Added beyond pi's catalog: `claude-mythos-5-2` and `claude-mythos-5-1`.
 Anthropic documents them as Fable 5.2 / 5.1 with identical specs and pricing,
 limited to organizations verified through its programs (e.g. the Cyber
@@ -195,7 +202,7 @@ Claude API on 2027-01-22.
 
 Latent, not ported: pi's built-in provider sends per-message effort and
 `thinking.block_binding: drop_block` for models with `supportsMidConvoEffort`
-(Fable 5.1/5.2, Opus 5, the 5.5 family). `stream.ts` still sends one
+(Fable 5.1/5.2, Opus 5, the 5.5/5.6 family). `stream.ts` still sends one
 request-level `output_config.effort`. That is a wire change and needs its own
 probe before adoption.
 
