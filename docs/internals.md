@@ -206,6 +206,29 @@ Latent, not ported: pi's built-in provider sends per-message effort and
 request-level `output_config.effort`. That is a wire change and needs its own
 probe before adoption.
 
+## Cache retention
+
+The three breakpoints (system identity block or API-key system prompt, last
+tool, conversation tail) used to be hard-coded to `{ type: "ephemeral" }`, so
+`PI_CACHE_RETENTION=long` and `options.cacheRetention` had no effect: the cache
+always expired after 5 minutes of idle time. `resolveCacheControl` (stream.ts)
+now follows pi's built-in `anthropic-messages` provider: `options.cacheRetention`
+first, then `PI_CACHE_RETENTION` from `options.env` or the process, `long` maps
+to `ttl: "1h"` and `none` drops every breakpoint. The 1h share of a write is
+reported as `usage.cacheWrite1h`, which pi-ai prices at 2x base input.
+
+Measured on a Max OAuth credential with `claude-haiku-5-5` and the same prompt
+sent twice 6.5 minutes apart under `PI_CACHE_RETENTION=long`:
+
+| run | cache_creation (1h) | cache_creation (5m) | cache_read |
+|---|---|---|---|
+| first | 13921 | 0 | 4771 |
+| second, after 6.5 min | 0 | 0 | 18692 |
+
+Subscription credentials accept the 1h TTL, and the entry outlives the 5-minute
+window. Declare `promptCache: { long: 3600 }` in a `modelOverrides` entry so pi's
+cache warmer knows the lifetime.
+
 ## Ported scope
 
 **Ported:** streaming, OAuth login/refresh, the wire fingerprint, tool naming,

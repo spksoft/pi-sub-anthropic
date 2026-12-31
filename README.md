@@ -132,6 +132,7 @@ looks like that is documented in
 | `PI_SUB_ANTHROPIC_DEBUG=1` | print resolved URL / headers / `max_tokens` to stderr (auth redacted) |
 | `PI_SUB_ANTHROPIC_EXTRA_BETAS` | comma-separated extra `anthropic-beta` values |
 | `PI_SUB_ANTHROPIC_DUMP_BODY` | path to write the outgoing request body to |
+| `PI_CACHE_RETENTION=long` | pi's own variable, now honored: cache breakpoints ask for the 1h TTL instead of 5m (writes cost 2x base input instead of 1.25x) |
 
 ## Troubleshooting
 

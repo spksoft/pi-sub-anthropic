@@ -171,8 +171,18 @@ function repairToolPairing(messages: Message[]): Message[] {
 	return out;
 }
 
+type CacheControl = { type: "ephemeral"; ttl?: "1h" } | undefined;
+
+// Same resolution as pi's built-in anthropic-messages provider.
+function resolveCacheControl(options?: SimpleStreamOptions): CacheControl {
+	const envRetention = options?.env?.PI_CACHE_RETENTION || process.env.PI_CACHE_RETENTION;
+	const retention = options?.cacheRetention ?? (envRetention === "long" ? "long" : "short");
+	if (retention === "none") return undefined;
+	return retention === "long" ? { type: "ephemeral", ttl: "1h" } : { type: "ephemeral" };
+}
+
 /** Ported from omp's convertAnthropicMessages (tool naming differs from pi). */
-function convertMessages(rawMessages: Message[], isOAuth: boolean): unknown[] {
+function convertMessages(rawMessages: Message[], isOAuth: boolean, cacheControl: CacheControl): unknown[] {
 	const messages = repairToolPairing(rawMessages);
 	const params: any[] = [];
 	const nameFor = (name: string) => (isOAuth ? applyClaudeToolPrefix(name) : name);
@@ -258,17 +268,17 @@ function convertMessages(rawMessages: Message[], isOAuth: boolean): unknown[] {
 	}
 
 	// Cache the tail of the conversation.
-	if (params.length > 0) {
+	if (cacheControl && params.length > 0) {
 		const last = params[params.length - 1];
 		if (Array.isArray(last.content) && last.content.length > 0) {
-			last.content[last.content.length - 1].cache_control = { type: "ephemeral" };
+			last.content[last.content.length - 1].cache_control = cacheControl;
 		}
 	}
 
 	return params;
 }
 
-function convertTools(tools: Tool[], isOAuth: boolean): unknown[] {
+function convertTools(tools: Tool[], isOAuth: boolean, cacheControl: CacheControl): unknown[] {
 	return tools.map((tool, idx) => {
 		const schema = (tool.parameters ?? {}) as any;
 		const entry: any = {
@@ -281,7 +291,7 @@ function convertTools(tools: Tool[], isOAuth: boolean): unknown[] {
 			},
 		};
 		// Cache the tool block: it is stable across a session.
-		if (idx === tools.length - 1) entry.cache_control = { type: "ephemeral" };
+		if (cacheControl && idx === tools.length - 1) entry.cache_control = cacheControl;
 		return entry;
 	});
 }
@@ -319,12 +329,12 @@ function firstUserText(messages: Message[]): string {
  * On OAuth the caller's own system prompt is deliberately NOT appended here —
  * see `relocateSystemPromptForOAuth` for why and where it goes instead.
  */
-function buildSystemBlocks(context: Context, isOAuth: boolean): unknown[] | undefined {
+function buildSystemBlocks(context: Context, isOAuth: boolean, cacheControl: CacheControl): unknown[] | undefined {
 	const userPrompt = context.systemPrompt ? sanitizeSurrogates(context.systemPrompt) : undefined;
 
 	if (!isOAuth) {
 		return userPrompt
-			? [{ type: "text", text: userPrompt, cache_control: { type: "ephemeral" } }]
+			? [{ type: "text", text: userPrompt, ...(cacheControl && { cache_control: cacheControl }) }]
 			: undefined;
 	}
 
@@ -332,7 +342,7 @@ function buildSystemBlocks(context: Context, isOAuth: boolean): unknown[] | unde
 		{ type: "text", text: createClaudeBillingHeader(firstUserText(context.messages)) },
 		{ type: "text", text: claudeCodeSystemInstruction },
 	];
-	blocks[1].cache_control = { type: "ephemeral" };
+	if (cacheControl) blocks[1].cache_control = cacheControl;
 	return blocks;
 }
 
@@ -608,15 +618,16 @@ export function createPiSubAnthropicStream(config: PiSubStreamConfig = {}) {
 				const outboundMessages = oauth
 					? relocateSystemPromptForOAuth(context)
 					: context.messages;
+				const cacheControl = resolveCacheControl(options);
 
 				const body: Record<string, unknown> = {
 					model: model.id,
-					messages: convertMessages(outboundMessages, oauth),
+					messages: convertMessages(outboundMessages, oauth, cacheControl),
 				};
 
-				const systemBlocks = buildSystemBlocks(context, oauth);
+				const systemBlocks = buildSystemBlocks(context, oauth, cacheControl);
 				if (systemBlocks) body.system = systemBlocks;
-				if (hasTools) body.tools = convertTools(context.tools!, oauth);
+				if (hasTools) body.tools = convertTools(context.tools!, oauth, cacheControl);
 
 				if (oauth) {
 					body.metadata = { user_id: generateClaudeCloakingUserId() };
@@ -693,6 +704,7 @@ export function createPiSubAnthropicStream(config: PiSubStreamConfig = {}) {
 						output.usage.output = usage.output_tokens || 0;
 						output.usage.cacheRead = usage.cache_read_input_tokens || 0;
 						output.usage.cacheWrite = usage.cache_creation_input_tokens || 0;
+						output.usage.cacheWrite1h = usage.cache_creation?.ephemeral_1h_input_tokens || 0;
 						output.usage.totalTokens =
 							output.usage.input +
 							output.usage.output +
