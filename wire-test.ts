@@ -434,6 +434,57 @@ console.log("\n=== THINKING: adaptive effort vs budget ===");
 	srv6.close();
 }
 
+console.log("\n=== CACHE RETENTION ===");
+{
+	// Same contract as pi's built-in anthropic-messages provider: `long` asks for
+	// the 1h TTL, `none` drops every breakpoint, and the 1h share of the write is
+	// reported as usage.cacheWrite1h so pi prices it at 2x base input.
+	delete process.env.PI_CACHE_RETENTION;
+	const SSE_1H = [
+		`event: message_start\ndata: ${JSON.stringify({ type: "message_start", message: { usage: { input_tokens: 2, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 1000, cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 1000 } } } })}\n\n`,
+		`event: message_delta\ndata: ${JSON.stringify({ type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 1 } })}\n\n`,
+		`event: message_stop\ndata: ${JSON.stringify({ type: "message_stop" })}\n\n`,
+	].join("");
+	let cBody: any;
+	const srv8 = http.createServer((req, res) => {
+		let raw = "";
+		req.on("data", (c) => (raw += c));
+		req.on("end", () => {
+			cBody = JSON.parse(raw);
+			res.writeHead(200, { "Content-Type": "text/event-stream" });
+			res.end(SSE_1H);
+		});
+	});
+	await new Promise<void>((r) => srv8.listen(0, "127.0.0.1", () => r()));
+	const p8 = (srv8.address() as any).port;
+	const m8 = { ...model, baseUrl: `http://127.0.0.1:${p8}` };
+	const run = async (apiKey: string, extra: Record<string, unknown>) => {
+		let done: any;
+		for await (const ev of createPiSubAnthropicStream()(m8 as any, context, { apiKey, ...extra } as any)) {
+			if (ev.type === "done") done = ev.message;
+		}
+		return { body: cBody, message: done };
+	};
+	const breakpoints = (body: any) =>
+		[...(body?.system ?? []), ...(body?.tools ?? []), ...(body?.messages ?? []).flatMap((m: any) => (Array.isArray(m.content) ? m.content : []))]
+			.map((x: any) => x.cache_control)
+			.filter(Boolean);
+
+	for (const [label, key] of [["OAuth", "sk-ant-oat01-FAKE"], ["API key", "sk-ant-api03-FAKE"]]) {
+		const short = breakpoints((await run(key, {})).body);
+		check(`${label} default: 3 breakpoints, 5m ephemeral`, short.length === 3 && short.every((c: any) => c.type === "ephemeral" && c.ttl === undefined), JSON.stringify(short));
+		const long = breakpoints((await run(key, { cacheRetention: "long" })).body);
+		check(`${label} cacheRetention long: 3 breakpoints with ttl 1h`, long.length === 3 && long.every((c: any) => c.type === "ephemeral" && c.ttl === "1h"), JSON.stringify(long));
+		const none = breakpoints((await run(key, { cacheRetention: "none" })).body);
+		check(`${label} cacheRetention none: no breakpoints`, none.length === 0, JSON.stringify(none));
+	}
+	const viaEnv = await run("sk-ant-oat01-FAKE", { env: { PI_CACHE_RETENTION: "long" } });
+	check("options.env PI_CACHE_RETENTION=long asks for ttl 1h", breakpoints(viaEnv.body).every((c: any) => c.ttl === "1h") && breakpoints(viaEnv.body).length === 3);
+	check("1h share of the write reported as cacheWrite1h", viaEnv.message?.usage?.cacheWrite1h === 1000, String(viaEnv.message?.usage?.cacheWrite1h));
+	check("1h write priced at 2x base input", Math.abs((viaEnv.message?.usage?.cost?.cacheWrite ?? 0) - (1000 * model.cost.input * 2) / 1e6) < 1e-12, String(viaEnv.message?.usage?.cost?.cacheWrite));
+	srv8.close();
+}
+
 console.log("\n=== RESPONSE PARSING ===");
 check("stream produced a done event", events.includes("done"), events.join(","));
 check("thinking captured", final?.content?.[0]?.thinking === "pondering");
